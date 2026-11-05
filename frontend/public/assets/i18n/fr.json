@@ -1,0 +1,52 @@
+{
+  "APP_NAME": "Spider Bank",
+  "MENU": {
+    "CLIENT": "Mon plafond",
+    "ADVISOR": "Portefeuille",
+    "SUPERVISOR": "Validations"
+  },
+  "STATUS": {
+    "DRAFT": "Brouillon",
+    "SUBMITTED": "Soumise",
+    "INFO_REQUESTED": "Complément demandé",
+    "RECOMMENDED": "Transmise au superviseur",
+    "APPROVED": "Approuvée – activation en attente",
+    "ACTIVE": "Plafond actif",
+    "EXPIRED": "Expirée",
+    "REJECTED": "Rejetée",
+    "CANCELLED": "Annulée"
+  },
+  "ACTIVATION": {
+    "QUEUED": "Activation programmée",
+    "IN_PROGRESS": "Activation en cours",
+    "RETRY_SCHEDULED": "Échec banque – nouvelle tentative programmée",
+    "FAILED_NEEDS_RETRY": "Activation en échec – relance manuelle requise"
+  },
+  "ACTION": {
+    "SUBMIT": "Soumettre",
+    "CANCEL": "Annuler la demande",
+    "REQUEST_INFO": "Demander un complément",
+    "APPROVE": "Approuver",
+    "REJECT": "Rejeter",
+    "RECOMMEND_APPROVE": "Recommander l'approbation",
+    "RECOMMEND_REJECT": "Recommander le rejet",
+    "RETRY_ACTIVATION": "Relancer l'activation"
+  },
+  "AUDIT": {
+    "CREATE_DRAFT": "Brouillon créé",
+    "UPDATE_REQUEST": "Demande modifiée",
+    "ADD_DOCUMENT": "Justificatif ajouté",
+    "SUBMIT": "Soumission",
+    "RESUBMIT": "Nouvelle soumission (complément)",
+    "CANCEL": "Annulation",
+    "REQUEST_INFO": "Complément demandé",
+    "APPROVE": "Approbation",
+    "REJECT": "Rejet",
+    "RECOMMEND_APPROVE": "Recommandation favorable",
+    "RECOMMEND_REJECT": "Recommandation défavorable",
+    "RETRY_ACTIVATION": "Relance de l'activation",
+    "ACTIVATED": "Plafond activé par la banque",
+    "EXPIRED": "Plafond expiré – initial rétabli",
+    "ACCESS_REQUEST": "Accès refusé"
+  }
+}

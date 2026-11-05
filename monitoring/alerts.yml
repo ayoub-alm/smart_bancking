@@ -1,0 +1,36 @@
+groups:
+  - name: bank-limit
+    rules:
+      - alert: ActivationJobsDead
+        expr: max(outbox_dead_jobs) > 0
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "Activation(s) en échec après toutes les relances : action manuelle requise"
+
+      - alert: ActivationQueueBacklog
+        expr: max(outbox_pending_jobs{kind="ACTIVATE"}) > 20
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "File d'activation qui ne se vide pas (banque simulée lente ou workers arrêtés)"
+
+      - alert: ApiHigh5xxRate
+        expr: sum(rate(http_requests_total{job="api",status="5xx"}[5m])) / clamp_min(sum(rate(http_requests_total{job="api"}[5m])), 1e-9) > 0.05
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "Plus de 5 % d'erreurs 5xx sur l'API"
+
+      - alert: LlmUnavailable
+        expr: sum(rate(agent_llm_calls_total{outcome=~"error|unavailable"}[10m])) > 0 and sum(rate(agent_llm_calls_total{outcome="ok"}[10m])) == 0
+        for: 5m
+        labels: { severity: info }
+        annotations:
+          summary: "Assistant IA indisponible (le parcours manuel reste utilisable)"
+
+      - alert: AccessDeniedSpike
+        expr: sum(increase(access_denied_total[5m])) > 20
+        labels: { severity: warning }
+        annotations:
+          summary: "Pic de tentatives refusées (accès hors périmètre, contournement de validation...)"

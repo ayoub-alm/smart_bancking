@@ -1,0 +1,107 @@
+@if (!available()) {
+  <div class="alert alert-warning m-2 py-2 small d-flex gap-2 align-items-start">
+    <mat-icon>cloud_off</mat-icon>
+    <span>L'assistant est indisponible. Utilisez « Nouvelle demande » : le traitement par votre conseiller n'est pas affecté.</span>
+  </div>
+}
+
+<div #scroller class="chat-scroll flex-grow-1 p-2">
+  @if (!entries().length) {
+    <div class="text-center text-secondary small mt-3">
+      <i class="bi bi-robot fs-2 primary-blue-color"></i>
+      <p class="mt-2 mb-1">Comment puis-je vous aider ?</p>
+      <p class="kv-label">Je consulte vos informations et prépare un brouillon. Je ne décide ni ne soumets jamais à votre place.</p>
+      <div class="d-flex flex-column gap-1 mt-2">
+        @for (s of suggestions; track s) {
+          <button class="btn btn-sm btn-light border rounded-3 text-start" [disabled]="!available()" (click)="send(s)">{{ s }}</button>
+        }
+      </div>
+    </div>
+  }
+
+  @for (e of entries(); track $index) {
+    @if (e.from === 'user') {
+      <div class="d-flex justify-content-end my-2"><div class="bubble-user">{{ e.text }}</div></div>
+    } @else {
+      @for (b of e.blocks; track $index) {
+        @switch (b.type) {
+          @case ('system_data') {
+            <div class="block block-system">
+              <div class="block-tag"><mat-icon>storage</mat-icon> Donnée système · {{ b.title }}</div>
+              @for (r of rows(b.data); track $index) {
+                <div class="d-flex justify-content-between small"><span class="kv-label">{{ r[0] }}</span><span>{{ r[1] }}</span></div>
+              }
+            </div>
+          }
+          @case ('action_done') {
+            <div class="block block-action">
+              <div class="block-tag text-success"><mat-icon>task_alt</mat-icon> Action effectuée · {{ b.title }}</div>
+              @for (r of rows(b.data?.draft); track $index) {
+                <div class="d-flex justify-content-between small"><span class="kv-label">{{ r[0] }}</span><span>{{ r[1] }}</span></div>
+              }
+              @for (bl of b.data?.blockers ?? []; track $index) {
+                <div class="small text-danger mt-1"><i class="bi bi-exclamation-circle"></i> {{ bl.message }}</div>
+              }
+              @if (b.data?.draft?.id) {
+                <button mat-button color="primary" class="scale-09 mt-1" (click)="open(b.data.draft.id)">
+                  <mat-icon>open_in_new</mat-icon> Ouvrir la demande
+                </button>
+              }
+            </div>
+          }
+          @case ('confirmation_required') {
+            <div class="block block-confirm">
+              <div class="block-tag primary-blue-color"><mat-icon>fact_check</mat-icon> Confirmation requise</div>
+              <div class="d-flex justify-content-between small"><span class="kv-label">Compte</span><span>{{ b.data.params.account_number }}</span></div>
+              <div class="d-flex justify-content-between small"><span class="kv-label">Plafond demandé</span><b>{{ b.data.params.amount | number }} DH</b></div>
+              <div class="d-flex justify-content-between small"><span class="kv-label">Durée</span><b>{{ b.data.params.duration_days }} jour(s)</b></div>
+              <div class="d-flex justify-content-between small"><span class="kv-label">Motif</span><span class="text-end ms-2">{{ b.data.params.reason }}</span></div>
+              <div class="d-flex justify-content-between small"><span class="kv-label">Justificatifs</span><span>{{ b.data.params.document_ids.length }}</span></div>
+              @if (!usedCards().has(b.data.confirmation_id)) {
+                <div class="d-flex justify-content-end gap-1 mt-2">
+                  <button mat-button class="scale-09" (click)="markUsed(b.data)">Plus tard</button>
+                  <button mat-flat-button color="primary" class="scale-09" (click)="confirm(b.data)">
+                    <mat-icon>send</mat-icon> Confirmer et soumettre
+                  </button>
+                </div>
+              } @else {
+                <div class="kv-label text-end mt-1">Carte utilisée ou ignorée</div>
+              }
+              <div class="kv-label mt-1">Valable 10 min et uniquement pour ces valeurs exactes.</div>
+            </div>
+          }
+          @case ('explanation') {
+            <div class="d-flex my-2">
+              <div class="bubble-ai">
+                <div class="block-tag text-secondary" matTooltip="Texte généré par l'IA : ce n'est pas une preuve qu'une action a eu lieu">
+                  <mat-icon>auto_awesome</mat-icon> Explication (IA)
+                </div>
+                {{ b.text }}
+              </div>
+            </div>
+          }
+          @case ('error') {
+            <div class="block block-error">
+              <div class="block-tag text-danger"><mat-icon>error_outline</mat-icon> {{ b.title ?? 'Erreur' }}</div>
+              <div class="small">{{ b.text }}</div>
+            </div>
+          }
+        }
+      }
+    }
+  }
+  @if (sending()) {
+    <mat-progress-bar mode="query" class="my-2"></mat-progress-bar>
+  }
+</div>
+
+<div class="p-2 border-top d-flex gap-1 align-items-center">
+  <input class="form-control form-control-sm rounded-3" placeholder="Écrivez votre message…" [value]="input()" (input)="input.set($any($event.target).value)"
+         [disabled]="!available() || sending()" (keyup.enter)="send()" maxlength="2000" />
+  <button mat-icon-button color="primary" [disabled]="!available() || sending() || !input().trim()" (click)="send()" aria-label="Envoyer">
+    <mat-icon>send</mat-icon>
+  </button>
+</div>
+@if (provider()) {
+  <div class="kv-label text-center pb-1">Modèle : {{ provider() }} · vos messages ne sont pas conservés côté serveur</div>
+}

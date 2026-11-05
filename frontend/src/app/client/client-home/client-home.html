@@ -1,0 +1,98 @@
+<div class="container-fluid bg-white h-100 w-100 rounded-4 mat-elevation-z2 overflow-y-auto p-3">
+  <!-- breadcrumb (MA_CRM) -->
+  <div class="d-flex justify-content-start align-items-center">
+    <button class="text-secondary" mat-button routerLink="/client"><mat-icon>house</mat-icon> Espace client</button>
+    &gt;
+    <button mat-button routerLink="/client"><mat-icon class="primary-blue-color">account_balance_wallet</mat-icon> Mon plafond</button>
+  </div>
+
+  @if (me()?.dossier_complete === false) {
+    <div class="alert alert-warning d-flex gap-2 align-items-start mt-2 small">
+      <mat-icon>report</mat-icon>
+      <div>
+        <b>Votre dossier client est marqué incomplet</b> ({{ me()?.dossier_note }}). Vous pouvez préparer un brouillon,
+        mais la soumission est bloquée tant que votre conseiller n'a pas régularisé le dossier.
+      </div>
+    </div>
+  }
+
+  <section class="row g-3 mt-1">
+    <div class="col-lg-4">
+      <div class="bg-spider rounded-4 p-3 h-100 mat-elevation-z1">
+        <div class="kv-label">Compte {{ account()?.number }}</div>
+        <div class="d-flex align-items-baseline gap-2 mt-1">
+          <span class="fs-3 fw-semibold primary-blue-color">{{ account()?.current_limit | number }} DH</span>
+          <span class="kv-label">plafond de virement actuel</span>
+        </div>
+        <div class="kv-label mt-1">Plafond initial : {{ account()?.base_limit | number }} DH</div>
+        @if (active(); as active) {
+          <div class="mt-2 small">
+            <span class="status-chip status-qualified"><mat-icon style="font-size:14px;width:14px;height:14px">bolt</mat-icon> Temporaire</span>
+            jusqu'au <b>{{ active.expires_at | date: 'dd/MM/yyyy HH:mm' }}</b>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="col-lg-8">
+      <div class="bg-light rounded-4 p-3 h-100 mat-elevation-z1 d-flex flex-column justify-content-between">
+        <div>
+          <div class="fw-medium">Augmentation temporaire de plafond</div>
+          <div class="small text-secondary mt-1">
+            Plafond total entre {{ (rules()?.initial_limit ?? 10000) + 1 | number }} et {{ rules()?.max_limit | number }} DH,
+            de {{ rules()?.min_days }} à {{ rules()?.max_days }} jours. Au-delà de {{ rules()?.advisor_decision_max | number }} DH la décision revient au superviseur ;
+            au-delà de {{ rules()?.document_required_above | number }} DH un justificatif est requis.
+          </div>
+          @if (blocked()) {
+            <div class="small mt-2 text-secondary">
+              <mat-icon style="font-size:16px;vertical-align:middle">info</mat-icon>
+              Une seule demande en cours ou un seul plafond temporaire actif par compte ({{ open()?.reference }}).
+            </div>
+          }
+        </div>
+        <div class="d-flex justify-content-end gap-2 mt-2">
+          <button class="rounded-3 bg-spider mat-elevation-z1 scale-09" color="primary" mat-button (click)="newRequest()"
+                  [disabled]="blocked()" [matTooltip]="blocked() ? 'Une demande est déjà en cours ou active sur ce compte' : ''">
+            <mat-icon>{{ draft() ? 'edit_note' : 'add' }}</mat-icon>
+            {{ draft() ? 'Reprendre mon brouillon' : 'Nouvelle demande' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="fw-medium mt-4 mb-2 text-secondary"><mat-icon style="vertical-align:middle">history</mat-icon> Mes demandes</div>
+  <div class="bg-light rounded-3 mat-elevation-z2 w-100">
+    <div class="table-container w-100">
+      <table mat-table [dataSource]="requests()" class="text-secondary">
+        <ng-container matColumnDef="reference">
+          <th mat-header-cell *matHeaderCellDef class="fixed-header">Référence</th>
+          <td mat-cell *matCellDef="let r" class="full-width-table-celle">{{ r.reference ?? 'Brouillon' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="amount">
+          <th mat-header-cell *matHeaderCellDef class="fixed-header">Plafond demandé</th>
+          <td mat-cell *matCellDef="let r">{{ r.amount != null ? (r.amount | number) + ' DH' : '—' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="duration">
+          <th mat-header-cell *matHeaderCellDef class="fixed-header">Durée</th>
+          <td mat-cell *matCellDef="let r">{{ r.duration_days ? r.duration_days + ' j' : '—' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef class="fixed-header">État</th>
+          <td mat-cell *matCellDef="let r"><app-status-chip [status]="r.status" [activationState]="r.activation_state" /></td>
+        </ng-container>
+        <ng-container matColumnDef="updated">
+          <th mat-header-cell *matHeaderCellDef class="fixed-header">Mise à jour</th>
+          <td mat-cell *matCellDef="let r" class="full-width-table-celle">{{ r.updated_at | date: 'dd/MM/yyyy HH:mm' }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns" (click)="openRequest(row)"></tr>
+        <tr class="mat-row" *matNoDataRow>
+          <td class="mat-cell text-center p-4 text-secondary" [attr.colspan]="columns.length">
+            <mat-icon class="d-block mx-auto mb-1">inbox</mat-icon> Aucune demande pour le moment.
+          </td>
+        </tr>
+      </table>
+    </div>
+  </div>
+</div>

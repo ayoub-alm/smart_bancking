@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: bank
+    folder: Banque
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

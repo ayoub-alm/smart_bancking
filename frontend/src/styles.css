@@ -1,0 +1,70 @@
+/* Global styles - same design language as the MA_CRM front (Spider ERP):
+   Poppins, primary blue #005cbb, light "spider" backgrounds, compact Material + Bootstrap utilities. */
+
+html, body { height: 100%; }
+body { margin: 0; font-family: "Poppins", Roboto, "Helvetica Neue", sans-serif; background: #f8f9fa; }
+
+* { font-family: "Poppins", Roboto, "Helvetica Neue", sans-serif !important; }
+mat-icon, .material-icons { font-family: "Material Icons", sans-serif !important; }
+.bi::before { font-family: "bootstrap-icons" !important; }
+
+html { font-size: 90%; }
+
+/**************** Table ***********************/
+table { width: 100%; }
+.mat-mdc-form-field { font-size: small; }
+.full-width-table-celle { white-space: nowrap; }
+.mat-mdc-row:hover .mat-mdc-cell { background-color: #edf6ff !important; }
+.table-container { max-height: 70vh; overflow: auto; max-width: 100%; }
+.fixed-header { position: sticky; top: 0; z-index: 100; background-color: #f8f9fa; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1); }
+.mat-mdc-row .mat-mdc-cell { cursor: pointer; }
+
+/**************** Palette *********************/
+.primary-blue-color { color: #005cbb !important; }
+.primary-blue-color-light { color: rgba(100, 149, 237, 0.69) !important; }
+.bg-primary-blue-color { background: #005cbb !important; }
+.bg-spider-light { background: rgba(234, 244, 255, 0.3) !important; }
+.bg-spider { background: rgb(234, 244, 255) !important; }
+.bg-dark-light-ma { background: #f8f9fa !important; }
+
+/**************** Search input (MA_CRM list pages) */
+.search-input {
+  outline: none; border: none; border-radius: 4px; margin: 0 !important;
+  padding: 0.35rem 0.6rem !important; transition: all 0.5s ease-in-out;
+  background-color: #f9f9f9; font-size: 0.85rem; color: #333; min-width: 260px;
+}
+.search-input:focus { border-bottom: solid 2px #005cbb; width: 100%; background-color: #fff; color: #000; }
+
+/**************** Status chips (pastel bg + dark text, as MA_CRM prospects) */
+.status-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 12px;
+  font-size: 0.75rem; font-weight: 500; white-space: nowrap; }
+.status-new { background: #b3e0ff; color: #0056b3; }
+.status-qualified { background: #a8e6cf; color: #007b33; }
+.status-interested { background: #ffdd94; color: #9c6100; }
+.status-disqualified { background: #ff9999; color: #8b0000; }
+.status-lost { background: #dcdcdc; color: #696969; }
+.status-pending { background: #fff; color: #0056b3; border: 1px dashed #0056b3; }
+.status-draft { background: #f1f3f5; color: #495057; border: 1px solid #dee2e6; }
+
+/**************** Misc ****************************/
+*::-webkit-scrollbar { height: 6px; width: 6px; }
+*::-webkit-scrollbar-thumb { background-color: #999; border-radius: 4px; }
+*::-webkit-scrollbar-track { background: #f1f1f1; }
+.scale-09 { transform: scale(0.9); }
+.scale-08 { transform: scale(0.8); }
+
+.snackbar-success { --mdc-snackbar-container-color: #4caf50; --mdc-snackbar-supporting-text-color: #fff; }
+.snackbar-error { --mdc-snackbar-container-color: #f44336; --mdc-snackbar-supporting-text-color: #fff; }
+.snackbar-warning { --mdc-snackbar-container-color: #ff9800; --mdc-snackbar-supporting-text-color: #fff; }
+
+/* Dialog layout used by every form (MA_CRM user-creat-edit pattern) */
+.dialog-title-bar { display: flex; align-items: center; gap: 8px; padding: 10px 16px; }
+.dialog-actions { border-top: 1px solid #e0e0e0; background: #fafafa; padding: 10px 16px !important; }
+.mat-mdc-dialog-content { max-height: 70vh !important; }
+
+.kv-label { font-size: 0.75rem; color: #6c757d; }
+.kv-value { font-weight: 500; }
+
+/* Material 3 ignores color="warn": explicit destructive-action styling */
+.mat-warn-btn { --mat-button-filled-container-color: #d32f2f; --mat-button-filled-label-text-color: #fff; }
+.mat-warn-text { --mat-button-text-label-text-color: #d32f2f; }

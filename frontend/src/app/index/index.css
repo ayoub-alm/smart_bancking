@@ -1,0 +1,19 @@
+.example-container { display: flex; flex-direction: column; position: absolute; inset: 0; }
+.ai-container-width { width: 500px; max-width: 100vw; }
+.small-left-menu-with { width: 50px; }
+.custom-drawer-width { width: 250px; font-size: 0.9rem; }
+.example-sidenav-content { flex: 1; height: 100%; }
+.example-spacer { flex: 1 1 auto; }
+.mat-toolbar { background-color: white; color: black; }
+.brand-sup { font-size: 0.5rem; position: relative; bottom: 10px; right: 2px; }
+.global-loader { position: fixed; top: 0; left: 0; right: 0; z-index: 2000; }
+.content-container { height: calc(100vh - 64px); }
+
+mat-list-item:hover button { border-left: solid 3px #005cbb; }
+.active-link button { color: rgb(0, 92, 187) !important; border-left: solid 3px rgb(0, 92, 187); }
+.active-link button mat-icon { color: rgb(0, 92, 187) !important; }
+
+.container-fluid { padding: 1rem; }
+.mat-toolbar { justify-content: space-between; }
+.toggle-icon { transition: transform 200ms ease-in-out; }
+.toggle-icon.open { transform: rotate(180deg); }

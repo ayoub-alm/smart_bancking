@@ -1,0 +1,330 @@
+{
+  "realm": "bank",
+  "enabled": true,
+  "displayName": "Banque – Plafond temporaire",
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": false,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 3600,
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "fr",
+    "en"
+  ],
+  "defaultLocale": "fr",
+  "roles": {
+    "realm": [
+      {
+        "name": "client",
+        "description": "Client de la banque"
+      },
+      {
+        "name": "advisor",
+        "description": "Conseiller : traite les dossiers de son portefeuille"
+      },
+      {
+        "name": "supervisor",
+        "description": "Superviseur : décide des demandes transmises à son équipe"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "bank-web",
+      "name": "Application web (Angular)",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": [
+        "http://localhost/*",
+        "http://localhost:4200/*"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "+"
+      },
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "profile",
+        "roles",
+        "email",
+        "basic"
+      ],
+      "protocolMappers": [
+        {
+          "name": "audience-bank-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "bank-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "bank-cli",
+      "name": "Scénarios de recette (DEV UNIQUEMENT, password grant)",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "profile",
+        "roles",
+        "email",
+        "basic"
+      ],
+      "protocolMappers": [
+        {
+          "name": "audience-bank-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "bank-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "bank-api",
+      "name": "API (audience)",
+      "bearerOnly": true,
+      "publicClient": false
+    }
+  ],
+  "users": [
+    {
+      "id": "a1000000-0000-4000-8000-000000000101",
+      "username": "advisor.karim",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Karim",
+      "lastName": "Alaoui",
+      "email": "advisor.karim@demo.bank.test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "advisor"
+      ],
+      "requiredActions": []
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000102",
+      "username": "advisor.leila",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Leila",
+      "lastName": "Bennani",
+      "email": "advisor.leila@demo.bank.test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "advisor"
+      ],
+      "requiredActions": []
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000201",
+      "username": "supervisor.nadia",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Nadia",
+      "lastName": "Tazi",
+      "email": "supervisor.nadia@demo.bank.test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "supervisor"
+      ],
+      "requiredActions": []
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000202",
+      "username": "supervisor.yassine",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Yassine",
+      "lastName": "Idrissi",
+      "email": "supervisor.yassine@demo.bank.test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "supervisor"
+      ],
+      "requiredActions": []
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000301",
+      "username": "multi.omar",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Omar",
+      "lastName": "Fassi",
+      "email": "multi.omar@demo.bank.test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "advisor",
+        "supervisor"
+      ],
+      "requiredActions": []
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000001",
+      "username": "client.amine",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Amine",
+      "lastName": "El Amrani",
+      "email": "client.amine@demo.bank.test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "client"
+      ],
+      "requiredActions": []
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000002",
+      "username": "client.sara",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Sara",
+      "lastName": "Chraibi",
+      "email": "client.sara@demo.bank.test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "client"
+      ],
+      "requiredActions": []
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000003",
+      "username": "client.hind",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Hind",
+      "lastName": "Berrada",
+      "email": "client.hind@demo.bank.test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "client"
+      ],
+      "requiredActions": []
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000004",
+      "username": "client.youssef",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Youssef",
+      "lastName": "Kettani",
+      "email": "client.youssef@demo.bank.test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "client"
+      ],
+      "requiredActions": []
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000005",
+      "username": "client.nabil",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Nabil",
+      "lastName": "Ouazzani",
+      "email": "client.nabil@demo.bank.test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "client"
+      ],
+      "requiredActions": []
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000006",
+      "username": "client.rania",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Rania",
+      "lastName": "Lahlou",
+      "email": "client.rania@demo.bank.test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "client"
+      ],
+      "requiredActions": []
+    }
+  ]
+}

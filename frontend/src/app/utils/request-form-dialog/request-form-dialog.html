@@ -1,0 +1,86 @@
+<div class="dialog-title-bar shadow-sm bg-light">
+  <mat-icon class="primary-blue-color">{{ data.request ? 'edit' : 'add_card' }}</mat-icon>
+  <span class="fw-medium me-auto">
+    {{ data.request ? 'Modifier la demande' : 'Nouvelle demande de plafond temporaire' }}
+  </span>
+  <button mat-icon-button (click)="close()" aria-label="Fermer"><mat-icon>close</mat-icon></button>
+</div>
+@if (saving()) {
+  <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+}
+
+<mat-dialog-content class="pt-3">
+  <form [formGroup]="form" class="row g-2">
+    <mat-form-field class="col-lg-6">
+      <mat-label>Plafond total souhaité (DH)</mat-label>
+      <input matInput type="number" formControlName="amount" [min]="r.initial_limit + 1" [max]="r.max_limit" />
+      <mat-hint>Plafond initial : {{ r.initial_limit | number }} DH</mat-hint>
+      @if (form.controls.amount.hasError('required')) {
+        <mat-error>Le plafond souhaité est obligatoire</mat-error>
+      }
+      @if (form.controls.amount.hasError('min')) {
+        <mat-error>Doit être strictement supérieur à {{ r.initial_limit | number }} DH</mat-error>
+      }
+      @if (form.controls.amount.hasError('max')) {
+        <mat-error>Maximum {{ r.max_limit | number }} DH</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field class="col-lg-6">
+      <mat-label>Durée (jours)</mat-label>
+      <input matInput type="number" formControlName="duration_days" [min]="r.min_days" [max]="r.max_days" />
+      <mat-hint>De {{ r.min_days }} à {{ r.max_days }} jours, à compter de l'activation</mat-hint>
+      @if (form.controls.duration_days.invalid) {
+        <mat-error>Durée entre {{ r.min_days }} et {{ r.max_days }} jours</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field class="col-12 mt-2">
+      <mat-label>Motif</mat-label>
+      <textarea matInput rows="3" formControlName="reason" maxlength="500"></textarea>
+      @if (form.controls.reason.invalid) {
+        <mat-error>Motif obligatoire (5 caractères minimum)</mat-error>
+      }
+    </mat-form-field>
+
+    <div class="col-12">
+      <div class="rounded-3 p-2 bg-spider-light border small">
+        <div class="d-flex align-items-center gap-2">
+          <mat-icon class="text-secondary" style="font-size: 18px">gavel</mat-icon>
+          @if (needsSupervisor()) {
+            <span>Au-delà de {{ r.advisor_decision_max | number }} DH : recommandation du conseiller puis <b>décision du superviseur</b>.</span>
+          } @else {
+            <span>Jusqu'à {{ r.advisor_decision_max | number }} DH : décision de votre conseiller.</span>
+          }
+        </div>
+        <div class="d-flex align-items-center gap-2 mt-1">
+          <mat-icon [class]="needsDocument() && !hasDocument() ? 'text-danger' : 'text-secondary'" style="font-size: 18px">attach_file</mat-icon>
+          @if (needsDocument()) {
+            <span [class.text-danger]="!hasDocument()">
+              Justificatif (fictif) obligatoire au-delà de {{ r.document_required_above | number }} DH.
+            </span>
+          } @else {
+            <span>Justificatif facultatif jusqu'à {{ r.document_required_above | number }} DH.</span>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 mt-2">
+      <label class="btn btn-sm btn-light border rounded-3">
+        <i class="bi bi-paperclip"></i> Joindre un justificatif (PDF, PNG, JPEG)
+        <input type="file" hidden accept="application/pdf,image/png,image/jpeg" (change)="onFile($event)" />
+      </label>
+      <span class="small text-secondary ms-2">
+        {{ file()?.name ?? (data.request?.documents?.length ? data.request!.documents.length + ' justificatif(s) déjà joint(s)' : 'Aucun fichier') }}
+      </span>
+    </div>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end" class="dialog-actions">
+  <button mat-button (click)="close()">Annuler</button>
+  <button mat-flat-button color="primary" [disabled]="invalid() || saving()" (click)="save()">
+    <mat-icon>save</mat-icon> Enregistrer le brouillon
+  </button>
+</mat-dialog-actions>
