@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from prometheus_fastapi_instrumentator import Instrumentator
 from sqlalchemy import text
 
-from app.api.v1 import agent, me, requests
+from app.api.v1 import agent, clients, me, requests
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
 from app.core.logging import CorrelationIdMiddleware, configure_logging
@@ -32,7 +32,7 @@ def create_app() -> FastAPI:
     )
     install_error_handlers(app)
 
-    for router in (me.router, requests.router, agent.router):
+    for router in (me.router, requests.router, clients.router, agent.router):
         app.include_router(router, prefix="/api/v1")
 
     @app.get("/healthz", include_in_schema=False)

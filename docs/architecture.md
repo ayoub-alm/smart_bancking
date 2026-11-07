@@ -66,10 +66,10 @@ Ces invariants sont portés par la base, donc ils restent vrais avec N réplicas
 
 | Sujet | Détail |
 |---|---|
-| Fournisseur | Google Gemini (`gemini-2.5-flash`, configurable) via le SDK `google-genai`, en function calling. L'exécution automatique des outils est **désactivée** : c'est le serveur qui les exécute. |
+| Fournisseur | Google Gemini (`gemini-3.8-flash`, configurable) via le SDK `google-genai`, en function calling. L'exécution automatique des outils est **désactivée** : c'est le serveur qui les exécute. |
 | Modes | `mock` : déterministe, utilisé pour les tests et la démo. `gemini` : réel, clé dans `GEMINI_API_KEY` côté serveur uniquement. `disabled` : simule une panne. |
 | Données transmises | Le message, les 8 derniers échanges texte (envoyés par le navigateur, aucun stockage serveur) et les résultats d'outils. Aucune clé, jeton ni identifiant d'un autre client. |
-| Délais | 20 s par appel LLM, 5 tours d'outils au maximum, 1024 jetons de sortie au maximum. |
+| Délais | 20 s par appel LLM, 5 tours d'outils au maximum, 4096 jetons de sortie au maximum (réflexion comprise, niveau « low »). |
 | Erreurs | Si le LLM est indisponible : **503 AI_UNAVAILABLE**, l'UI masque le chat et le formulaire reste utilisable. Si l'erreur survient après un outil, le résultat de l'outil est conservé et un bloc d'erreur est ajouté. |
 | Coût | Quota quotidien par client (`AGENT_DAILY_CALL_LIMIT`, 50 appels par défaut), jetons mesurés (`agent_llm_tokens_total`). |
 | Outils | `get_my_limit_status`, `get_rules`, `get_request_status`, `prepare_draft`, `propose_submission`. **Aucun** outil ne permet d'approuver, d'activer, de modifier des droits ou le statut du dossier. |

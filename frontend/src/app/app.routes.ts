@@ -39,6 +39,30 @@ export const routes: Routes = [
         loadComponent: () => import('./requests/request-queue/request-queue').then((m) => m.RequestQueue),
       },
       {
+        path: 'advisor/clients',
+        canActivate: [roleGuard(AppRole.ADVISOR)],
+        data: { view: AppRole.ADVISOR },
+        loadComponent: () => import('./clients/client-list/client-list').then((m) => m.ClientList),
+      },
+      {
+        path: 'advisor/clients/:id',
+        canActivate: [roleGuard(AppRole.ADVISOR)],
+        data: { view: AppRole.ADVISOR },
+        loadComponent: () => import('./clients/client-detail/client-detail').then((m) => m.ClientDetail),
+      },
+      {
+        path: 'supervisor/clients',
+        canActivate: [roleGuard(AppRole.SUPERVISOR)],
+        data: { view: AppRole.SUPERVISOR },
+        loadComponent: () => import('./clients/client-list/client-list').then((m) => m.ClientList),
+      },
+      {
+        path: 'supervisor/clients/:id',
+        canActivate: [roleGuard(AppRole.SUPERVISOR)],
+        data: { view: AppRole.SUPERVISOR },
+        loadComponent: () => import('./clients/client-detail/client-detail').then((m) => m.ClientDetail),
+      },
+      {
         path: 'requests/:id',
         loadComponent: () => import('./requests/request-detail/request-detail').then((m) => m.RequestDetail),
       },

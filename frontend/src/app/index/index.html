@@ -1,6 +1,13 @@
 <mat-drawer-container class="example-container vh-100">
-  <!-- Left drawer (MA_CRM) -->
-  <mat-drawer #leftDrawer class="rounded-0 custom-drawer-width bg-light" mode="side" position="start" [opened]="true">
+  <!-- Left drawer (MA_CRM): side mode on desktop, overlay on tablets / phones -->
+  <mat-drawer
+    #leftDrawer
+    class="rounded-0 custom-drawer-width bg-light"
+    position="start"
+    [mode]="compact() ? 'over' : 'side'"
+    [opened]="menuOpen()"
+    (openedChange)="menuOpen.set($event)"
+  >
     <div class="container-fluid side-nav h-100">
       <mat-toolbar class="rounded-3 mat-elevation-z2">
         <mat-icon class="primary-blue-color">account_balance</mat-icon>
@@ -9,18 +16,22 @@
         </p>
       </mat-toolbar>
 
-      <mat-list>
-        @for (item of menuItems(); track item.route) {
-          <a [routerLink]="item.route" routerLinkActive="active-link" class="text-decoration-none">
-            <mat-list-item class="d-flex justify-content-start align-items-center">
-              <button mat-button class="text-start d-flex justify-content-start text-secondary rounded-1 w-100">
-                <mat-icon>{{ item.icon }}</mat-icon>
-                {{ item.name | translate }}
-              </button>
-            </mat-list-item>
-          </a>
-        }
-      </mat-list>
+      @for (section of sections(); track section.role) {
+        <div class="nav-section">{{ section.title | translate }}</div>
+        <mat-list class="pt-0">
+          @for (item of section.items; track item.route) {
+            <a [routerLink]="item.route" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: !!item.exact }"
+               class="text-decoration-none" (click)="onNavigate()">
+              <mat-list-item class="d-flex justify-content-start align-items-center">
+                <button mat-button class="text-start d-flex justify-content-start text-secondary rounded-1 w-100">
+                  <mat-icon>{{ item.icon }}</mat-icon>
+                  {{ item.name | translate }}
+                </button>
+              </mat-list-item>
+            </a>
+          }
+        </mat-list>
+      }
 
       <div class="small text-secondary px-3 mt-4">
         <div class="kv-label">Connecté en tant que</div>
@@ -35,23 +46,16 @@
     @if (loading()) {
       <div class="global-loader"><mat-progress-bar mode="indeterminate"></mat-progress-bar></div>
     }
-    <mat-toolbar class="bg-light sticky-top">
-      <button mat-icon-button (click)="leftDrawer.toggle()" class="text-secondary mat-elevation-z1 bg-white scale-08" aria-label="Menu">
-        <mat-icon class="toggle-icon" [class.open]="leftDrawer.opened">keyboard_double_arrow_right</mat-icon>
+    <mat-toolbar class="bg-light sticky-top main-toolbar">
+      <button mat-icon-button (click)="menuOpen.set(!menuOpen())" class="text-secondary mat-elevation-z1 bg-white scale-08" aria-label="Menu">
+        <mat-icon class="toggle-icon" [class.open]="menuOpen() && !compact()">{{ compact() ? 'menu' : 'keyboard_double_arrow_right' }}</mat-icon>
       </button>
-      @if (!leftDrawer.opened) {
-        <p class="primary-blue-color m-auto p-1 mt-3">Spider <span class="small text-secondary brand-sup">BANK</span></p>
+      @if (!menuOpen() || compact()) {
+        <p class="primary-blue-color m-auto ms-2 p-1 mt-3">Spider <span class="small text-secondary brand-sup">BANK</span></p>
       }
       <span class="example-spacer"></span>
 
-      @if (isClient()) {
-        <button mat-button class="bg-spider rounded-3 mx-1 border border-1 border-secondary-subtle shadow-sm scale-09"
-                color="primary" (click)="aiDrawer.toggle()" aria-label="Assistant">
-          <i class="bi bi-robot"></i>
-          <span class="d-none d-md-inline ms-1">Assistant</span>
-        </button>
-      }
-      <button mat-button class="rounded-3 mx-1 bg-white border border-1 border-secondary-subtle shadow-sm scale-09" [matMenuTriggerFor]="langMenu">
+      <button mat-button class="rounded-3 mx-1 bg-white border border-1 border-secondary-subtle shadow-sm scale-09" [matMenuTriggerFor]="langMenu" aria-label="Langue">
         <mat-icon>language</mat-icon>
         <span class="d-none d-md-inline">FR</span>
       </button>
@@ -64,21 +68,8 @@
     </mat-toolbar>
 
     <mat-drawer-container class="content-container container-fluid p-0 bg-light flex-grow-1">
-      <!-- AI assistant drawer (MA_CRM ai-chat drawer, 500px) -->
-      <mat-drawer #aiDrawer class="bg-light rounded-2 ai-container-width p-2" mode="side" position="end" [opened]="false">
-        <div class="bg-white h-100 d-flex flex-column rounded-2">
-          <mat-toolbar class="d-flex justify-content-between bg-spider rounded-2 mat-elevation-z2">
-            <span><i class="bi bi-robot primary-blue-color"></i> Assistant plafond</span>
-            <button mat-icon-button (click)="aiDrawer.toggle()" aria-label="Fermer"><mat-icon>close</mat-icon></button>
-          </mat-toolbar>
-          @if (isClient()) {
-            <app-ai-chat class="flex-grow-1 d-flex flex-column overflow-hidden"></app-ai-chat>
-          }
-        </div>
-      </mat-drawer>
-
-      <!-- collapsed icon rail -->
-      <mat-drawer class="shadow-sm bg-light rounded-2 small-left-menu-with" mode="side" position="start" [opened]="!leftDrawer.opened">
+      <!-- collapsed icon rail (desktop only) -->
+      <mat-drawer class="shadow-sm bg-light rounded-2 small-left-menu-with" mode="side" position="start" [opened]="!menuOpen() && !compact()">
         <div class="text-center d-flex flex-column mt-5">
           @for (item of menuItems(); track item.route) {
             <a [routerLink]="item.route" routerLinkActive="active-link" class="text-decoration-none rounded-2 scale-08">
@@ -90,9 +81,36 @@
         </div>
       </mat-drawer>
 
-      <div class="p-1 h-100">
+      <div class="page-host h-100" [class.with-fab]="isClient()">
         <router-outlet></router-outlet>
       </div>
     </mat-drawer-container>
   </div>
 </mat-drawer-container>
+
+<!-- AI assistant: floating bubble (bottom right) + chat panel. The panel stays mounted to keep the conversation. -->
+@if (isClient()) {
+  <section class="chat-panel mat-elevation-z8" [class.open]="chatOpen()" role="dialog" aria-label="Assistant plafond" [attr.aria-hidden]="!chatOpen()">
+    <header class="chat-header bg-spider">
+      <span class="d-flex align-items-center gap-2">
+        <span class="chat-avatar"><i class="bi bi-robot"></i></span>
+        <span>
+          <span class="fw-medium d-block">Assistant plafond</span>
+          <span class="kv-label">Consulte, prépare, ne décide jamais</span>
+        </span>
+      </span>
+      <button mat-icon-button (click)="chatOpen.set(false)" aria-label="Fermer l'assistant"><mat-icon>close</mat-icon></button>
+    </header>
+    <app-ai-chat class="chat-body"></app-ai-chat>
+  </section>
+
+  <button class="chat-fab" [class.active]="chatOpen()" (click)="chatOpen.set(!chatOpen())"
+          [attr.aria-label]="chatOpen() ? 'Fermer l\'assistant' : 'Ouvrir l\'assistant'"
+          matTooltip="Assistant IA" [matTooltipDisabled]="chatOpen()" matTooltipPosition="left">
+    @if (chatOpen()) {
+      <mat-icon>close</mat-icon>
+    } @else {
+      <i class="bi bi-robot"></i>
+    }
+  </button>
+}

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -13,6 +13,7 @@ import { RequestSummaryResponseDto } from '../../../dtos/response/request.respon
 import { AppRole } from '../../../enums/request-status.enum';
 import { NotifyService } from '../../../services/notify.service';
 import { RequestsService } from '../../../services/requests.service';
+import { LayoutService } from '../../../services/layout.service';
 import { StatusChip } from '../../utils/status-chip/status-chip';
 
 interface QueueFilter {
@@ -51,7 +52,12 @@ export class RequestQueue {
   protected readonly view: AppRole = inject(ActivatedRoute).snapshot.data['view'];
   protected readonly title = this.view === AppRole.ADVISOR ? 'Portefeuille – demandes de plafond' : 'Validations superviseur';
   protected readonly filters = FILTERS[this.view];
-  protected readonly columns = ['reference', 'client', 'amount', 'duration', 'level', 'status', 'submitted'];
+  private readonly layout = inject(LayoutService);
+  protected readonly columns = computed(() => {
+    if (this.layout.isPhone()) return ['reference', 'amount', 'status'];
+    if (this.layout.isCompact()) return ['reference', 'client', 'amount', 'status'];
+    return ['reference', 'client', 'amount', 'duration', 'level', 'status', 'submitted'];
+  });
 
   protected readonly rows = signal<RequestSummaryResponseDto[]>([]);
   protected readonly total = signal(0);

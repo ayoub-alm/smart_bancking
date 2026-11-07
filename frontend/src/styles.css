@@ -68,3 +68,37 @@ table { width: 100%; }
 /* Material 3 ignores color="warn": explicit destructive-action styling */
 .mat-warn-btn { --mat-button-filled-container-color: #d32f2f; --mat-button-filled-label-text-color: #fff; }
 .mat-warn-text { --mat-button-text-label-text-color: #d32f2f; }
+
+/* ---------------- Responsive ---------------- */
+/* keep the floating assistant from covering the end of a page */
+.with-fab > * > .container-fluid { padding-bottom: 90px !important; }
+.table-container table { min-width: 100%; }
+
+@media (max-width: 991.98px) {
+  .search-input { min-width: 0; width: 100%; }
+}
+
+@media (max-width: 575.98px) {
+  html { font-size: 85%; }
+  .container-fluid.rounded-4 { border-radius: 0 !important; padding: 0.75rem !important; }
+  .table-container { max-height: none; }
+  .mat-mdc-cell, .mat-mdc-header-cell { padding: 0 6px !important; }
+  .mat-mdc-dialog-container { --mat-dialog-container-small-max-width: 95vw; }
+  .dialog-actions { flex-wrap: wrap; gap: 4px; }
+  .status-chip { font-size: 0.7rem; padding: 2px 8px; }
+}
+
+/* Client avatars (initial) and small icons inside chips */
+.client-avatar { width: 32px; height: 32px; border-radius: 50%; background: rgb(234, 244, 255); color: #005cbb;
+  display: inline-flex; align-items: center; justify-content: center; font-weight: 600; flex-shrink: 0; }
+.client-avatar-lg { width: 52px; height: 52px; font-size: 1.4rem; }
+.chip-icon { font-size: 14px !important; width: 14px !important; height: 14px !important; }
+
+/* Sidebar sections */
+.nav-section { font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; color: #8a94a6; padding: 14px 16px 2px; }
+
+@media (max-width: 575.98px) {
+  .mat-button-toggle-group { max-width: 100%; overflow-x: auto; }
+  .mat-button-toggle-appearance-standard .mat-button-toggle-label-content { padding: 0 10px !important; font-size: 0.8rem; }
+  .mat-mdc-cell, .mat-mdc-header-cell { white-space: normal !important; }
+}

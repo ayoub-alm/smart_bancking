@@ -8,7 +8,7 @@ x-backend-env: &backend-env
   BANK_SIM_URL: http://bank-sim:8000
   LLM_MODE: ${LLM_MODE:-mock}
   GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-  GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+  GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
   DEMO_MODE: ${DEMO_MODE:-true}
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
   CORS_ORIGINS: '["http://localhost","http://localhost:4200"]'

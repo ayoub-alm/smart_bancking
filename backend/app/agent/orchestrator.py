@@ -105,7 +105,8 @@ async def chat(session: AsyncSession, actor: Actor, body: ChatIn) -> ChatOut:
     for _ in range(s.llm_max_tool_rounds):
         started = time.perf_counter()
         try:
-            reply = await asyncio.wait_for(provider.generate(SYSTEM_PROMPT, messages, tools.TOOLS), timeout=s.llm_timeout_seconds)
+            # each provider call has its own timeout; this bound also covers one transient retry
+            reply = await asyncio.wait_for(provider.generate(SYSTEM_PROMPT, messages, tools.TOOLS), timeout=s.llm_timeout_seconds * 2 + 1)
             metrics.LLM_CALLS.labels(provider=provider.name, outcome="ok").inc()
         except (TimeoutError, LLMUnavailable) as exc:
             metrics.LLM_CALLS.labels(provider=provider.name, outcome="error").inc()
@@ -126,7 +127,7 @@ async def chat(session: AsyncSession, actor: Actor, body: ChatIn) -> ChatOut:
                 blocks.append({"type": "explanation", "text": reply.text})
             break
 
-        messages.append(Message(role="tool_call", tool_calls=reply.tool_calls))
+        messages.append(Message(role="tool_call", tool_calls=reply.tool_calls, raw=reply.raw))
         for call in reply.tool_calls:
             outcome = await tools.execute(session, actor, call.name, call.args)
             metrics.TOOL_CALLS.labels(tool=call.name if call.name in tools.TOOL_NAMES else "unknown", outcome="ok" if outcome.ok else "error").inc()

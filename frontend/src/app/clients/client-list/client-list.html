@@ -1,0 +1,107 @@
+<div class="container-fluid bg-white h-100 w-100 rounded-4 mat-elevation-z2 overflow-y-auto p-3">
+  <div class="d-flex justify-content-start align-items-center flex-wrap">
+    <button class="text-secondary" mat-button><mat-icon>house</mat-icon> Back-office</button>
+    &gt;
+    <button mat-button><mat-icon class="primary-blue-color">groups</mat-icon> {{ title }}</button>
+  </div>
+
+  <!-- quick figures -->
+  <section class="row g-2 mt-1">
+    <div class="col-4"><div class="bg-spider rounded-3 p-2 h-100">
+      <div class="kv-label">Clients</div><div class="fs-5 fw-semibold primary-blue-color">{{ stats().total }}</div>
+    </div></div>
+    <div class="col-4"><div class="bg-light border rounded-3 p-2 h-100">
+      <div class="kv-label">Demande en cours</div><div class="fs-5 fw-semibold">{{ stats().open }}</div>
+    </div></div>
+    <div class="col-4"><div class="bg-light border rounded-3 p-2 h-100">
+      <div class="kv-label">Dossier incomplet</div><div class="fs-5 fw-semibold" [class.text-danger]="stats().incomplete > 0">{{ stats().incomplete }}</div>
+    </div></div>
+  </section>
+
+  <section class="row mt-2">
+    <div class="col-lg-6 p-1 col-12 d-flex justify-content-start">
+      <input class="rounded-2 mat-elevation-z1 bg-light search-input" placeholder="Rechercher un client…"
+             [value]="q()" (input)="onSearch($any($event.target).value)" aria-label="Rechercher un client" />
+    </div>
+    <div class="col-lg-6 my-auto col-12 d-flex justify-content-lg-end align-items-center gap-2 mt-2 mt-lg-0">
+      <mat-button-toggle-group [value]="filter()" (change)="filter.set($event.value)" class="scale-09" hideSingleSelectionIndicator>
+        <mat-button-toggle value="all">Tous</mat-button-toggle>
+        <mat-button-toggle value="open">Demande en cours</mat-button-toggle>
+        <mat-button-toggle value="incomplete">Dossier incomplet</mat-button-toggle>
+      </mat-button-toggle-group>
+      <button class="rounded-3 bg-light mat-elevation-z1 scale-09" mat-icon-button (click)="load()" matTooltip="Rafraîchir" aria-label="Rafraîchir">
+        <mat-icon>refresh</mat-icon>
+      </button>
+    </div>
+  </section>
+
+  <div class="bg-light mt-2 rounded-3 mat-elevation-z2 w-100">
+    <div class="table-container w-100">
+      <table mat-table [dataSource]="rows()" class="text-secondary">
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef class="fixed-header">Client</th>
+          <td mat-cell *matCellDef="let c">
+            <div class="d-flex align-items-center gap-2 py-1">
+              <span class="client-avatar">{{ c.full_name.charAt(0) }}</span>
+              <span>
+                <span class="fw-medium text-dark d-block">{{ c.full_name }}</span>
+                <span class="kv-label">{{ c.username }}</span>
+                @if (!c.dossier_complete) {
+                  <span class="d-block d-sm-none small text-danger">Dossier incomplet</span>
+                }
+              </span>
+            </div>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="advisor">
+          <th mat-header-cell *matHeaderCellDef class="fixed-header">Conseiller</th>
+          <td mat-cell *matCellDef="let c" class="full-width-table-celle">{{ c.advisor_name }}</td>
+        </ng-container>
+        <ng-container matColumnDef="account">
+          <th mat-header-cell *matHeaderCellDef class="fixed-header">Compte</th>
+          <td mat-cell *matCellDef="let c" class="full-width-table-celle">{{ c.account_number ?? '—' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="limit">
+          <th mat-header-cell *matHeaderCellDef class="fixed-header">Plafond actuel</th>
+          <td mat-cell *matCellDef="let c" class="full-width-table-celle">
+            {{ c.current_limit | number }} DH
+            @if (c.current_limit !== c.base_limit) {
+              <span class="status-chip status-qualified ms-1">temporaire</span>
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="dossier">
+          <th mat-header-cell *matHeaderCellDef class="fixed-header">Dossier</th>
+          <td mat-cell *matCellDef="let c">
+            @if (c.dossier_complete) {
+              <span class="status-chip status-qualified">Complet</span>
+            } @else {
+              <span class="status-chip status-disqualified" [matTooltip]="c.dossier_note ?? ''">Incomplet</span>
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="request">
+          <th mat-header-cell *matHeaderCellDef class="fixed-header">Demande en cours</th>
+          <td mat-cell *matCellDef="let c">
+            @if (c.open_request_status) {
+              <app-status-chip [status]="c.open_request_status" />
+            } @else {
+              <span class="kv-label">—</span>
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="activity">
+          <th mat-header-cell *matHeaderCellDef class="fixed-header">Dernière activité</th>
+          <td mat-cell *matCellDef="let c" class="full-width-table-celle">{{ c.last_activity ? (c.last_activity | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns(); sticky: true"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns()" (click)="open(row)"></tr>
+        <tr class="mat-row" *matNoDataRow>
+          <td class="mat-cell text-center p-4 text-secondary" [attr.colspan]="columns().length">
+            <mat-icon class="d-block mx-auto mb-1">person_search</mat-icon> Aucun client dans cette vue.
+          </td>
+        </tr>
+      </table>
+    </div>
+  </div>
+</div>

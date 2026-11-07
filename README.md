@@ -77,7 +77,7 @@ docker compose up -d api
 
 | Commande | Contenu | Résultat |
 |---|---|---|
-| `make test` | Backend : règles, transitions, scénarios, concurrence, banque, agent. Tourne sur un vrai PostgreSQL avec des JWT RS256 vérifiés. | **61 tests** |
+| `make test` | Backend : règles, transitions, scénarios, concurrence, banque, agent. Tourne sur un vrai PostgreSQL avec des JWT RS256 vérifiés. | **67 tests** |
 | `make test-front` | Angular (Vitest, dans un conteneur Node 22) : guard de rôle, puces d'état | **6 tests** |
 | `make scenarios` | Rejoue les 7 scénarios de recette sur la stack lancée (vrais jetons Keycloak, gateway, workers, pannes banque injectées) | **7/7** |
 
@@ -132,7 +132,10 @@ Le passage à l'échelle se vérifie avec `make scale` (3 API et 3 workers), pui
 
 ### Interface et télémétrie
 
-- **Interface** au style MA_CRM : tiroir de navigation, rail d'icônes, chat IA dans un tiroir de 500 px, tables Material, formulaires en dialogues, puces d'état pastel.
+- **Interface** au style MA_CRM : tiroir de navigation groupé par rôle, rail d'icônes, tables Material, formulaires en dialogues, puces d'état pastel.
+- **Responsive** : menu latéral en superposition sous 992 px, colonnes de tableaux réduites sur téléphone, dialogues limités à la largeur de l'écran.
+- **Assistant IA** dans une bulle flottante en bas à droite (plein écran sur téléphone), avec **historique des conversations** : liste, reprise, nouvelle conversation, suppression. L'historique est conservé **uniquement dans le navigateur**, par utilisateur ; le serveur ne stocke aucune conversation. Les cartes de confirmation restaurées depuis une session précédente sont affichées comme expirées.
+- **Section « Clients »** pour le back-office : « Mes clients » (conseiller : son portefeuille) et « Clients de l'équipe » (superviseur : clients des conseillers de son équipe). Liste filtrable et fiche client (dossier, comptes, plafonds, demandes visibles selon le rôle). Mêmes contrôles de périmètre côté serveur (404 et audit hors périmètre).
 - **Télémétrie** : transitions, décisions, refus, conflits 409, rejeux idempotents, appels banque, file outbox, appels, latence, jetons et outils LLM, HTTP. Tableau de bord Grafana et 5 alertes Prometheus.
 
 ## 4. Hypothèses (explicites)
@@ -145,7 +148,8 @@ Le passage à l'échelle se vérifie avec `make scale` (3 API et 3 workers), pui
 6. Un brouillon n'occupe pas le compte. Un seul brouillon est autorisé par compte, ce qui évite que des relances de l'agent multiplient les brouillons.
 7. Un justificatif est contrôlé sur sa seule présence. Seules ses métadonnées sont conservées, pas son contenu.
 8. Accéder au dossier d'un autre client renvoie **404** et non 403, pour ne pas révéler son existence. La tentative est auditée.
-9. L'agent est réservé au rôle client. L'historique de conversation n'est pas stocké côté serveur : le navigateur renvoie les 8 derniers échanges.
+9. Dans la fiche client, un superviseur voit l'identité et le dossier des clients de son équipe, mais **seulement les demandes transmises** à son équipe ; un conseiller ne voit pas les brouillons.
+10. L'agent est réservé au rôle client. L'historique de conversation n'est pas stocké côté serveur : le navigateur renvoie les 8 derniers échanges.
 
 ## 5. Limites connues
 

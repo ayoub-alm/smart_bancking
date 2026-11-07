@@ -4,6 +4,8 @@ import { Observable } from 'rxjs';
 import { environment } from '../environments/environment';
 import { DecisionRequestDto, DraftRequestDto, SubmitRequestDto } from '../dtos/request/request.request.dto';
 import {
+  ClientDetailResponseDto,
+  ClientSummaryResponseDto,
   ConfirmationResponseDto,
   MeResponseDto,
   PageResponseDto,
@@ -45,6 +47,17 @@ export class RequestsService {
       params = params.set('q', opts.q);
     }
     return this.http.get<PageResponseDto<RequestSummaryResponseDto>>(`${this.baseUrl}/requests`, { params });
+  }
+
+  clients(view: string, opts: { q?: string; dossier?: 'complete' | 'incomplete' } = {}) {
+    let params = new HttpParams().set('view', view);
+    if (opts.q) params = params.set('q', opts.q);
+    if (opts.dossier) params = params.set('dossier', opts.dossier);
+    return this.http.get<PageResponseDto<ClientSummaryResponseDto>>(`${this.baseUrl}/clients`, { params });
+  }
+
+  client(id: string, view: string): Observable<ClientDetailResponseDto> {
+    return this.http.get<ClientDetailResponseDto>(`${this.baseUrl}/clients/${id}`, { params: { view } });
   }
 
   get(id: string): Observable<RequestDetailResponseDto> {

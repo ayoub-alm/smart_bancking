@@ -3,7 +3,12 @@
   "MENU": {
     "CLIENT": "Mon plafond",
     "ADVISOR": "Portefeuille",
-    "SUPERVISOR": "Validations"
+    "SUPERVISOR": "Validations",
+    "ADVISOR_CLIENTS": "Mes clients",
+    "SUPERVISOR_CLIENTS": "Clients de l'équipe",
+    "SECTION_CLIENT": "Espace client",
+    "SECTION_ADVISOR": "Conseiller",
+    "SECTION_SUPERVISOR": "Superviseur"
   },
   "STATUS": {
     "DRAFT": "Brouillon",

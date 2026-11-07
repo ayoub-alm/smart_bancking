@@ -1,0 +1,122 @@
+<div class="container-fluid bg-white h-100 w-100 rounded-4 mat-elevation-z2 overflow-y-auto p-3">
+  <div class="d-flex justify-content-start align-items-center flex-wrap">
+    <button color="primary" mat-button (click)="back()" aria-label="Retour"><mat-icon>arrow_back</mat-icon></button>
+    <button class="text-secondary" mat-button (click)="toList()"><mat-icon>groups</mat-icon> {{ listTitle }}</button>
+    &gt;
+    <button mat-button><mat-icon class="primary-blue-color">person</mat-icon> {{ client()?.full_name ?? 'Client' }}</button>
+  </div>
+
+  @if (notFound()) {
+    <div class="text-center text-secondary p-5">
+      <mat-icon class="d-block mx-auto mb-2">search_off</mat-icon>
+      Client introuvable ou hors de votre périmètre.
+    </div>
+  }
+
+  @if (client(); as c) {
+    <!-- identity -->
+    <section class="d-flex flex-wrap align-items-center gap-3 mt-2">
+      <span class="client-avatar client-avatar-lg">{{ c.full_name.charAt(0) }}</span>
+      <div class="me-auto">
+        <div class="fs-5 fw-semibold">{{ c.full_name }}</div>
+        <div class="kv-label">{{ c.username }} · conseiller : {{ c.advisor_name }}{{ c.team_name ? ' · ' + c.team_name : '' }}</div>
+      </div>
+      @if (c.dossier_complete) {
+        <span class="status-chip status-qualified"><mat-icon class="chip-icon">verified</mat-icon> Dossier complet</span>
+      } @else {
+        <span class="status-chip status-disqualified"><mat-icon class="chip-icon">report</mat-icon> Dossier incomplet</span>
+      }
+    </section>
+
+    @if (!c.dossier_complete) {
+      <div class="alert alert-warning small d-flex gap-2 mt-3 mb-0">
+        <mat-icon>report</mat-icon>
+        <div><b>Dossier incomplet :</b> {{ c.dossier_note }}. Le client ne peut pas soumettre de demande tant que le dossier n'est pas régularisé.</div>
+      </div>
+    }
+
+    <!-- key figures -->
+    <section class="row g-2 mt-1">
+      <div class="col-6 col-lg-3"><div class="bg-spider-light border rounded-3 p-2 h-100">
+        <div class="kv-label">Plafond actuel</div>
+        <div class="kv-value fs-5">{{ c.current_limit | number }} DH</div>
+        <div class="kv-label">initial {{ c.base_limit | number }} DH</div>
+      </div></div>
+      <div class="col-6 col-lg-3"><div class="bg-spider-light border rounded-3 p-2 h-100">
+        <div class="kv-label">Demande en cours</div>
+        @if (c.open_request_status) {
+          <div class="kv-value">{{ c.open_request_reference }}</div>
+          <app-status-chip [status]="c.open_request_status" />
+        } @else {
+          <div class="kv-value text-secondary">Aucune</div>
+        }
+      </div></div>
+      <div class="col-6 col-lg-3"><div class="bg-spider-light border rounded-3 p-2 h-100">
+        <div class="kv-label">Demandes visibles</div>
+        <div class="kv-value fs-5">{{ c.requests_count }}</div>
+      </div></div>
+      <div class="col-6 col-lg-3"><div class="bg-spider-light border rounded-3 p-2 h-100">
+        <div class="kv-label">Dernière activité</div>
+        <div class="kv-value">{{ c.last_activity ? (c.last_activity | date: 'dd/MM/yyyy HH:mm') : '—' }}</div>
+      </div></div>
+    </section>
+
+    <!-- accounts -->
+    <div class="fw-medium mt-4 mb-2 text-secondary"><mat-icon class="align-middle">account_balance</mat-icon> Comptes</div>
+    <div class="row g-2">
+      @for (a of c.accounts; track a.id) {
+        <div class="col-12 col-md-6">
+          <div class="border rounded-3 p-2 d-flex justify-content-between align-items-center">
+            <div>
+              <div class="fw-medium">{{ a.number }}</div>
+              <div class="kv-label">{{ a.label }}</div>
+            </div>
+            <div class="text-end">
+              <div class="kv-value">{{ a.current_limit | number }} DH</div>
+              <div class="kv-label">initial {{ a.base_limit | number }} DH</div>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- requests -->
+    <div class="fw-medium mt-4 mb-2 text-secondary">
+      <mat-icon class="align-middle">history</mat-icon> Demandes de plafond
+      <span class="kv-label">({{ view === 'advisor' ? 'hors brouillons' : 'transmises à votre équipe' }})</span>
+    </div>
+    <div class="bg-light rounded-3 mat-elevation-z2 w-100">
+      <div class="table-container w-100">
+        <table mat-table [dataSource]="c.requests" class="text-secondary">
+          <ng-container matColumnDef="reference">
+            <th mat-header-cell *matHeaderCellDef class="fixed-header">Référence</th>
+            <td mat-cell *matCellDef="let r" class="full-width-table-celle fw-medium">{{ r.reference }} <span class="kv-label">v{{ r.revision }}</span></td>
+          </ng-container>
+          <ng-container matColumnDef="amount">
+            <th mat-header-cell *matHeaderCellDef class="fixed-header">Plafond demandé</th>
+            <td mat-cell *matCellDef="let r" class="full-width-table-celle">{{ r.amount | number }} DH</td>
+          </ng-container>
+          <ng-container matColumnDef="duration">
+            <th mat-header-cell *matHeaderCellDef class="fixed-header">Durée</th>
+            <td mat-cell *matCellDef="let r">{{ r.duration_days }} j</td>
+          </ng-container>
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef class="fixed-header">État</th>
+            <td mat-cell *matCellDef="let r"><app-status-chip [status]="r.status" [activationState]="r.activation_state" /></td>
+          </ng-container>
+          <ng-container matColumnDef="updated">
+            <th mat-header-cell *matHeaderCellDef class="fixed-header">Mise à jour</th>
+            <td mat-cell *matCellDef="let r" class="full-width-table-celle">{{ r.updated_at | date: 'dd/MM/yyyy HH:mm' }}</td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="columns(); sticky: true"></tr>
+          <tr mat-row *matRowDef="let row; columns: columns()" (click)="openRequest(row)"></tr>
+          <tr class="mat-row" *matNoDataRow>
+            <td class="mat-cell text-center p-4 text-secondary" [attr.colspan]="columns().length">
+              <mat-icon class="d-block mx-auto mb-1">inbox</mat-icon> Aucune demande visible pour ce client.
+            </td>
+          </tr>
+        </table>
+      </div>
+    </div>
+  }
+</div>

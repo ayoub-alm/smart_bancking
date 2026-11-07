@@ -1,9 +1,8 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { firstValueFrom } from 'rxjs';
 import { AgentBlockDto, ConfirmationCardDto } from '../../../dtos/response/agent.response.dto';
@@ -12,12 +11,8 @@ import { AgentService } from '../../../services/agent.service';
 import { NotifyService } from '../../../services/notify.service';
 import { RequestEventsService } from '../../../services/request-events.service';
 import { RequestsService } from '../../../services/requests.service';
-
-interface ChatEntry {
-  from: 'user' | 'assistant';
-  text?: string;
-  blocks?: AgentBlockDto[];
-}
+import { ChatEntry, ChatHistoryService } from '../../../services/chat-history.service';
+import { Typewriter } from '../typewriter/typewriter';
 
 const LABELS: Record<string, string> = {
   account_number: 'Compte',
@@ -45,7 +40,7 @@ const LABELS: Record<string, string> = {
  */
 @Component({
   selector: 'app-ai-chat',
-  imports: [MatButtonModule, MatIconModule, MatProgressBarModule, MatTooltipModule, DecimalPipe],
+  imports: [MatButtonModule, MatIconModule, MatTooltipModule, DecimalPipe, DatePipe, Typewriter],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ai-chat.html',
   styleUrl: './ai-chat.css',
@@ -58,12 +53,30 @@ export class AiChat {
   private readonly router = inject(Router);
   private readonly scroller = viewChild<ElementRef<HTMLDivElement>>('scroller');
 
-  protected readonly entries = signal<ChatEntry[]>([]);
+  protected readonly store = inject(ChatHistoryService);
+  protected readonly entries = computed<ChatEntry[]>(() => this.store.active()?.entries ?? []);
+  protected readonly view = signal<'chat' | 'history'>('chat');
+  /** Confirmation cards received in this page session; restored ones are shown as expired. */
+  private readonly sessionCards = signal<ReadonlySet<string>>(new Set());
   protected readonly input = signal('');
   protected readonly sending = signal(false);
   protected readonly available = signal(true);
   protected readonly provider = signal('');
   protected readonly usedCards = signal<ReadonlySet<string>>(new Set());
+
+  /** Messages received after this moment are typed out; older ones (history) appear instantly. */
+  private readonly sessionStart = new Date().toISOString();
+  private readonly typed = signal<ReadonlySet<string>>(new Set());
+  /** Waiting indicator: elapsed seconds drive a short status line. */
+  private readonly waitingSeconds = signal(0);
+  private ticker: ReturnType<typeof setInterval> | null = null;
+  protected readonly waitingLabel = computed(() => {
+    const s = this.waitingSeconds();
+    if (s < 1) return '';
+    if (s < 3) return 'Analyse de votre demande…';
+    if (s < 7) return 'Consultation de vos informations…';
+    return 'Rédaction de la réponse…';
+  });
   protected readonly suggestions = [
     'Quel est mon plafond actuel ?',
     'Quelles sont les règles ?',
@@ -72,6 +85,7 @@ export class AiChat {
   ];
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.stopTicker());
     this.agent.health().subscribe({
       next: (h) => {
         this.available.set(h.available);
@@ -81,9 +95,66 @@ export class AiChat {
     });
   }
 
-  private push(entry: ChatEntry): void {
-    this.entries.update((list) => [...list, entry]);
+  private startTicker(): void {
+    this.stopTicker();
+    this.waitingSeconds.set(0);
+    this.ticker = setInterval(() => this.waitingSeconds.update((n) => n + 1), 1000);
+  }
+
+  private stopTicker(): void {
+    if (this.ticker) clearInterval(this.ticker);
+    this.ticker = null;
+  }
+
+  /** Type out only fresh answers, once (re-opening a conversation shows them instantly). */
+  protected shouldType(entry: ChatEntry, index: number): boolean {
+    return entry.at > this.sessionStart && !this.typed().has(`${entry.at}#${index}`);
+  }
+
+  protected markTyped(entry: ChatEntry, index: number): void {
+    this.typed.update((s) => new Set([...s, `${entry.at}#${index}`]));
+  }
+
+  /** Follow the text while it is typed, unless the user scrolled up to read something. */
+  protected follow(): void {
+    const el = this.scroller()?.nativeElement;
+    if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 120) el.scrollTop = el.scrollHeight;
+  }
+
+  private push(entry: Omit<ChatEntry, 'at'>): void {
+    for (const b of entry.blocks ?? []) {
+      if (b.type === 'confirmation_required') this.sessionCards.update((s) => new Set([...s, b.data.confirmation_id]));
+    }
+    this.store.append(entry);
     this.scroll();
+  }
+
+  protected cardState(id: string): 'live' | 'used' | 'expired' {
+    if (this.usedCards().has(id)) return 'used';
+    return this.sessionCards().has(id) ? 'live' : 'expired';
+  }
+
+  protected newConversation(): void {
+    this.store.startNew();
+    this.view.set('chat');
+  }
+
+  protected openConversation(id: string): void {
+    this.store.select(id);
+    this.view.set('chat');
+    this.scroll();
+  }
+
+  protected deleteConversation(id: string, event: Event): void {
+    event.stopPropagation();
+    this.store.remove(id);
+  }
+
+  protected clearHistory(): void {
+    if (confirm('Effacer tout l’historique des conversations sur ce navigateur ?')) {
+      this.store.clearAll();
+      this.view.set('chat');
+    }
   }
 
   private history(): ChatHistoryItemDto[] {
@@ -103,8 +174,11 @@ export class AiChat {
     this.push({ from: 'user', text: message });
     this.input.set('');
     this.sending.set(true);
+    this.startTicker();
+    this.scroll();
     try {
-      const res = await firstValueFrom(this.agent.chat(message, history));
+      // a short minimum keeps the typing indicator from flashing on very fast answers
+      const [res] = await Promise.all([firstValueFrom(this.agent.chat(message, history)), new Promise((r) => setTimeout(r, 650))]);
       this.push({ from: 'assistant', blocks: res.blocks });
       if (res.blocks.some((b) => b.type === 'action_done')) this.events.notify();
     } catch (err) {
@@ -112,6 +186,7 @@ export class AiChat {
       if (problem?.code === 'AI_UNAVAILABLE') this.available.set(false);
       this.push({ from: 'assistant', blocks: [{ type: 'error', title: 'Assistant indisponible', text: problem?.detail ?? 'Erreur réseau.' }] });
     } finally {
+      this.stopTicker();
       this.sending.set(false);
     }
   }

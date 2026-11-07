@@ -4,6 +4,7 @@
 * MockProvider   - deterministic, offline, used by tests and the reproducible demo.
 """
 
+import asyncio
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -25,6 +26,7 @@ class Message:
     tool_calls: list[ToolCall] = field(default_factory=list)
     tool_name: str | None = None
     tool_result: dict[str, Any] | None = None
+    raw: Any = None  # provider-native content of a model turn, replayed verbatim (Gemini thought signatures)
 
 
 @dataclass
@@ -32,6 +34,7 @@ class LLMReply:
     text: str | None
     tool_calls: list[ToolCall]
     tokens: int = 0
+    raw: Any = None  # provider-native model turn (opaque to the orchestrator)
 
 
 class LLMUnavailable(Exception):
@@ -70,6 +73,7 @@ class GeminiProvider:
         )
         self._model = s.gemini_model
         self._max_tokens = s.llm_max_output_tokens
+        self._thinking_level = s.gemini_thinking_level
 
     def _tools(self, tools: list[ToolSpec]):
         t = self._types
@@ -100,14 +104,37 @@ class GeminiProvider:
             elif m.role == "assistant":
                 out.append(t.Content(role="model", parts=[t.Part(text=m.text or "")]))
             elif m.role == "tool_call":
+                # Gemini 3 requires the model's function-call turn to be sent back exactly as received
+                # (it carries a thought signature); rebuilding it would be rejected with a 400.
                 out.append(
-                    t.Content(role="model", parts=[t.Part(function_call=t.FunctionCall(name=c.name, args=c.args)) for c in m.tool_calls])
+                    m.raw
+                    if m.raw is not None
+                    else t.Content(role="model", parts=[t.Part(function_call=t.FunctionCall(name=c.name, args=c.args)) for c in m.tool_calls])
                 )
             elif m.role == "tool_result":
-                out.append(t.Content(role="tool", parts=[t.Part.from_function_response(name=m.tool_name, response=m.tool_result or {})]))
+                # Function results go back in a "user" turn (the API rejects a "tool" role), and all
+                # results of one round must share a single turn, in the same order as the calls.
+                part = t.Part.from_function_response(name=m.tool_name, response=m.tool_result or {})
+                if out and out[-1].role == "user" and out[-1].parts and out[-1].parts[-1].function_response:
+                    out[-1].parts.append(part)
+                else:
+                    out.append(t.Content(role="user", parts=[part]))
         return out
 
     async def generate(self, system: str, messages: list[Message], tools: list[ToolSpec]) -> LLMReply:
+        from google.genai import errors
+
+        try:
+            return await self._generate(system, messages, tools)
+        except LLMUnavailable as exc:
+            # One retry for transient server-side failures (5xx, e.g. 504 DEADLINE_EXCEEDED);
+            # client errors (bad key, quota, invalid request) are not retried.
+            if not isinstance(exc.__cause__, errors.ServerError):
+                raise
+            await asyncio.sleep(0.5)
+            return await self._generate(system, messages, tools)
+
+    async def _generate(self, system: str, messages: list[Message], tools: list[ToolSpec]) -> LLMReply:
         t = self._types
         try:
             resp = await self._client.aio.models.generate_content(
@@ -117,11 +144,13 @@ class GeminiProvider:
                     system_instruction=system,
                     tools=self._tools(tools),
                     automatic_function_calling=t.AutomaticFunctionCallingConfig(disable=True),  # we execute tools ourselves
-                    temperature=0.2,
+                    # Gemini 3: keep the default temperature (recommended) and a low thinking level,
+                    # enough for short tool-driven answers; thinking tokens count in max_output_tokens.
+                    thinking_config=t.ThinkingConfig(thinking_level=self._thinking_level),
                     max_output_tokens=self._max_tokens,
                 ),
             )
-        except Exception as exc:  # network, quota, invalid key, safety block...
+        except Exception as exc:  # network, quota, invalid key, unknown model, safety block...
             raise LLMUnavailable(f"{exc.__class__.__name__}: {str(exc)[:200]}") from exc
         calls = [ToolCall(name=fc.name, args=dict(fc.args or {})) for fc in (resp.function_calls or [])]
         text = None
@@ -130,8 +159,9 @@ class GeminiProvider:
                 text = resp.text
             except Exception:
                 text = None
+        raw = resp.candidates[0].content if calls and resp.candidates else None
         tokens = getattr(resp.usage_metadata, "total_token_count", 0) or 0
-        return LLMReply(text=text, tool_calls=calls, tokens=tokens)
+        return LLMReply(text=text, tool_calls=calls, tokens=tokens, raw=raw)
 
 
 # --------------------------------------------------------------------------- Mock

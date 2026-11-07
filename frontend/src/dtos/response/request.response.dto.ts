@@ -118,3 +118,25 @@ export interface ProblemDto {
   request_id?: string;
   current_lock_version?: number;
 }
+
+export interface ClientSummaryResponseDto {
+  id: string;
+  full_name: string;
+  username: string;
+  advisor_name: string;
+  team_name: string | null;
+  dossier_complete: boolean;
+  dossier_note: string | null;
+  account_number: string | null;
+  base_limit: number | null;
+  current_limit: number | null;
+  open_request_reference: string | null;
+  open_request_status: string | null;
+  requests_count: number;
+  last_activity: string | null;
+}
+
+export interface ClientDetailResponseDto extends ClientSummaryResponseDto {
+  accounts: AccountResponseDto[];
+  requests: RequestSummaryResponseDto[];
+}

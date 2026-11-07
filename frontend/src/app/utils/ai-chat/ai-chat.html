@@ -5,6 +5,43 @@
   </div>
 }
 
+<div class="chat-toolbar">
+  <button mat-button class="scale-09" [class.active-view]="view() === 'history'" (click)="view.set(view() === 'history' ? 'chat' : 'history')"
+          aria-label="Historique des conversations">
+    <mat-icon>history</mat-icon> Historique ({{ store.conversations().length }})
+  </button>
+  <button mat-button class="scale-09" (click)="newConversation()" aria-label="Nouvelle conversation">
+    <mat-icon>add_comment</mat-icon> Nouvelle
+  </button>
+</div>
+
+@if (view() === 'history') {
+  <div class="chat-scroll flex-grow-1 p-2">
+    @for (c of store.sorted(); track c.id) {
+      <div class="history-item" [class.current]="c.id === store.activeId()" role="button" tabindex="0"
+           (click)="openConversation(c.id)" (keyup.enter)="openConversation(c.id)">
+        <mat-icon class="text-secondary">chat_bubble_outline</mat-icon>
+        <div class="flex-grow-1 overflow-hidden">
+          <div class="history-title">{{ c.title }}</div>
+          <div class="kv-label">{{ c.updatedAt | date: 'dd/MM/yyyy HH:mm' }} · {{ c.entries.length }} message(s)</div>
+        </div>
+        <button mat-icon-button class="scale-08" (click)="deleteConversation(c.id, $event)" aria-label="Supprimer la conversation" matTooltip="Supprimer">
+          <mat-icon>delete_outline</mat-icon>
+        </button>
+      </div>
+    } @empty {
+      <div class="text-center text-secondary small mt-4">
+        <mat-icon class="d-block mx-auto mb-1">forum</mat-icon> Aucune conversation enregistrée.
+      </div>
+    }
+    @if (store.conversations().length) {
+      <div class="text-center mt-3">
+        <button mat-button class="mat-warn-text scale-09" (click)="clearHistory()"><mat-icon>delete_sweep</mat-icon> Tout effacer</button>
+      </div>
+    }
+    <p class="kv-label text-center mt-2 px-3">Historique conservé uniquement dans ce navigateur, pour votre compte. Rien n'est stocké sur le serveur.</p>
+  </div>
+} @else {
 <div #scroller class="chat-scroll flex-grow-1 p-2">
   @if (!entries().length) {
     <div class="text-center text-secondary small mt-3">
@@ -21,9 +58,9 @@
 
   @for (e of entries(); track $index) {
     @if (e.from === 'user') {
-      <div class="d-flex justify-content-end my-2"><div class="bubble-user">{{ e.text }}</div></div>
+      <div class="d-flex justify-content-end my-2 msg-in"><div class="bubble-user">{{ e.text }}</div></div>
     } @else {
-      @for (b of e.blocks; track $index) {
+      @for (b of e.blocks; track $index; let bi = $index) {
         @switch (b.type) {
           @case ('system_data') {
             <div class="block block-system">
@@ -57,26 +94,33 @@
               <div class="d-flex justify-content-between small"><span class="kv-label">Durée</span><b>{{ b.data.params.duration_days }} jour(s)</b></div>
               <div class="d-flex justify-content-between small"><span class="kv-label">Motif</span><span class="text-end ms-2">{{ b.data.params.reason }}</span></div>
               <div class="d-flex justify-content-between small"><span class="kv-label">Justificatifs</span><span>{{ b.data.params.document_ids.length }}</span></div>
-              @if (!usedCards().has(b.data.confirmation_id)) {
-                <div class="d-flex justify-content-end gap-1 mt-2">
-                  <button mat-button class="scale-09" (click)="markUsed(b.data)">Plus tard</button>
-                  <button mat-flat-button color="primary" class="scale-09" (click)="confirm(b.data)">
-                    <mat-icon>send</mat-icon> Confirmer et soumettre
-                  </button>
-                </div>
-              } @else {
-                <div class="kv-label text-end mt-1">Carte utilisée ou ignorée</div>
+              @switch (cardState(b.data.confirmation_id)) {
+                @case ('live') {
+                  <div class="d-flex justify-content-end gap-1 mt-2">
+                    <button mat-button class="scale-09" (click)="markUsed(b.data)">Plus tard</button>
+                    <button mat-flat-button class="scale-09" (click)="confirm(b.data)">
+                      <mat-icon>send</mat-icon> Confirmer et soumettre
+                    </button>
+                  </div>
+                }
+                @case ('used') {
+                  <div class="kv-label text-end mt-1">Carte utilisée ou ignorée</div>
+                }
+                @default {
+                  <div class="kv-label text-end mt-1">Carte d'une session précédente : expirée, redemandez la soumission.</div>
+                }
               }
               <div class="kv-label mt-1">Valable 10 min et uniquement pour ces valeurs exactes.</div>
             </div>
           }
           @case ('explanation') {
-            <div class="d-flex my-2">
+            <div class="d-flex align-items-end gap-2 my-2 msg-in">
+              <span class="ai-avatar" aria-hidden="true"><i class="bi bi-robot"></i></span>
               <div class="bubble-ai">
                 <div class="block-tag text-secondary" matTooltip="Texte généré par l'IA : ce n'est pas une preuve qu'une action a eu lieu">
                   <mat-icon>auto_awesome</mat-icon> Explication (IA)
                 </div>
-                {{ b.text }}
+                <app-typewriter [text]="b.text ?? ''" [animate]="shouldType(e, bi)" (progress)="follow()" (done)="markTyped(e, bi)" />
               </div>
             </div>
           }
@@ -91,9 +135,20 @@
     }
   }
   @if (sending()) {
-    <mat-progress-bar mode="query" class="my-2"></mat-progress-bar>
+    <div class="d-flex align-items-end gap-2 my-2 msg-in" role="status" aria-live="polite">
+      <span class="ai-avatar thinking" aria-hidden="true"><i class="bi bi-robot"></i></span>
+      <div>
+        <div class="bubble-ai typing-bubble" aria-label="L'assistant écrit">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        </div>
+        @if (waitingLabel()) {
+          <div class="kv-label typing-label">{{ waitingLabel() }}</div>
+        }
+      </div>
+    </div>
   }
 </div>
+}
 
 <div class="p-2 border-top d-flex gap-1 align-items-center">
   <input class="form-control form-control-sm rounded-3" placeholder="Écrivez votre message…" [value]="input()" (input)="input.set($any($event.target).value)"
@@ -103,5 +158,5 @@
   </button>
 </div>
 @if (provider()) {
-  <div class="kv-label text-center pb-1">Modèle : {{ provider() }} · vos messages ne sont pas conservés côté serveur</div>
+  <div class="kv-label text-center pb-1">Modèle : {{ provider() }} · historique conservé sur ce navigateur uniquement</div>
 }

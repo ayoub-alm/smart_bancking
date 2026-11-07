@@ -174,3 +174,13 @@ def list_filter(actor: Actor, view: Role):
     raise DomainError(403, "ROLE_NOT_ALLOWED", "Vue non autorisée pour votre rôle.")
 
 
+
+
+def client_filter(actor: Actor, view: Role):
+    """Which clients a staff member may list: advisor -> own portfolio, supervisor -> clients of the
+    advisors of their team. (Requests inside a client file stay filtered by list_filter.)"""
+    if view == Role.ADVISOR and actor.has(Role.ADVISOR):
+        return Client.advisor_id == actor.id
+    if view == Role.SUPERVISOR and actor.has(Role.SUPERVISOR) and actor.user.team_id is not None:
+        return Client.advisor_id.in_(select(User.id).where(User.team_id == actor.user.team_id))
+    raise DomainError(403, "ROLE_NOT_ALLOWED", "Vue non autorisée pour votre rôle.")

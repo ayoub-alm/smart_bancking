@@ -12,6 +12,7 @@ import { MeResponseDto, RequestSummaryResponseDto, RulesResponseDto } from '../.
 import { NotifyService } from '../../../services/notify.service';
 import { RequestEventsService } from '../../../services/request-events.service';
 import { RequestsService } from '../../../services/requests.service';
+import { LayoutService } from '../../../services/layout.service';
 import { RequestFormData, RequestFormDialog } from '../../utils/request-form-dialog/request-form-dialog';
 import { StatusChip } from '../../utils/status-chip/status-chip';
 
@@ -32,7 +33,10 @@ export class ClientHome {
   protected readonly me = signal<MeResponseDto | null>(null);
   protected readonly rules = signal<RulesResponseDto | null>(null);
   protected readonly requests = signal<RequestSummaryResponseDto[]>([]);
-  protected readonly columns = ['reference', 'amount', 'duration', 'status', 'updated'];
+  private readonly phone = inject(LayoutService).isPhone;
+  protected readonly columns = computed(() =>
+    this.phone() ? ['reference', 'amount', 'status'] : ['reference', 'amount', 'duration', 'status', 'updated'],
+  );
 
   protected readonly account = computed(() => this.me()?.accounts[0]);
   protected readonly draft = computed(() => this.requests().find((r) => r.status === 'DRAFT'));

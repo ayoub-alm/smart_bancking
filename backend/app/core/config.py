@@ -39,10 +39,11 @@ class Settings(BaseSettings):
     # AI agent
     llm_mode: Literal["mock", "gemini", "disabled"] = "mock"
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.8-flash"
+    gemini_thinking_level: str = "low"
     llm_timeout_seconds: float = 20.0
     llm_max_tool_rounds: int = 5
-    llm_max_output_tokens: int = 1024
+    llm_max_output_tokens: int = 4096
     agent_daily_call_limit: int = 50
     agent_history_turns: int = 8
     confirmation_ttl_seconds: int = 600
